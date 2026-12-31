@@ -1,290 +1,142 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { bouquets, linkWhatsApp, velas, type Pieza } from "@/lib/catalogo";
-import {
-  aromas,
-  babyShower,
-  bautizos,
-  bodas,
-  corporales,
-  corporativos,
-  cumpleanos,
-  decorativas,
-  deseos,
-  navidadArtesanalCompleta,
-  navidadCorporativa,
-  waxmelts,
-} from "@/lib/catalogo-completo";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { linkWhatsApp, type Pieza } from "@/lib/catalogo";
+import { categorias } from "@/lib/categorias";
 
 /**
- * Catálogo interactivo: cuatro pestañas (una por línea) y, dentro de cada
- * línea, sus colecciones. Al cambiar, el contenido se apaga y se vuelve a
- * encender en el mismo lugar, sin recorrer la página.
+ * Catálogo de velas: cinco entradas y, dentro de cada una, sus colecciones.
+ * Al cambiar, el contenido se apaga y se vuelve a encender en el mismo lugar.
+ * La dirección guarda la entrada (/velas#recordatorios-bodas), así cualquier
+ * colección se puede compartir o enlazar desde Instagram.
  */
 
-type Grupo = {
-  id: string;
-  nombre: string;
-  titulo: [string, string];
-  nota: string;
-  boton: string;
-  clima: string;
-  brillo: string;
-  lista: Pieza[];
-};
-
-type Linea = {
-  id: string;
-  num: string;
-  nombre: string;
-  resumen: string;
-  grupos: Grupo[];
-  /** Para las líneas que aún no tienen piezas: una invitación por WhatsApp. */
-  invitacion?: { texto: string; boton: string; mensaje: string };
-};
-
-const aromaticas: Pieza[] = velas.map((v) => ({
-  id: v.id,
-  nombre: v.nombre,
-  linea: v.linea,
-  detalle: v.detalle,
-  precio: v.precio,
-  foto: v.foto,
-  mensaje: `Hola Fuego, quiero pedir la vela ${v.nombre} (${v.linea}, ${v.precio}).`,
-}));
-
-const lineas: Linea[] = [
-  {
-    id: "artesanal",
-    num: "01",
-    nombre: "Línea artesanal",
-    resumen: "Piezas hechas una por una, con el tiempo y el cariño que pide cada intención.",
-    grupos: [
-      {
-        id: "aromaticas",
-        nombre: "Aromáticas",
-        titulo: ["Cada aroma guarda", "una intención"],
-        nota: "Velas de cera de soja para acompañar tus momentos de calma.",
-        boton: "Pedir este aroma",
-        clima: "#f1e9dc",
-        brillo: "#e9dcc6",
-        lista: aromaticas,
-      },
-      {
-        id: "corporales",
-        nombre: "Corporales",
-        titulo: ["Una caricia tibia", "para tu piel"],
-        nota: "Velas que se derriten en una crema de manteca de karité y aceite de coco, para hidratar tu piel de forma natural.",
-        boton: "Pedir",
-        clima: "#f0e3d2",
-        brillo: "#d9b98f",
-        lista: corporales,
-      },
-      {
-        id: "waxmelts",
-        nombre: "Waxmelts y pebeteros",
-        titulo: ["El aroma también", "sabe decorar"],
-        nota: "Pastillas de cera de soya en más de veinte aromas y pebeteros de cerámica para encenderlas.",
-        boton: "Pedir",
-        clima: "#f3e9d0",
-        brillo: "#e7c56a",
-        lista: waxmelts,
-      },
-      {
-        id: "aromas",
-        nombre: "Aromas",
-        titulo: ["Fragancias que", "se quedan contigo"],
-        nota: "Aromas premium de larga duración para tu carro, tus linos y cada rincón de la casa.",
-        boton: "Pedir",
-        clima: "#ede4d6",
-        brillo: "#c19971",
-        lista: aromas,
-      },
-      {
-        id: "bouquets",
-        nombre: "Bouquets",
-        titulo: ["Flores que no se marchitan,", "se encienden"],
-        nota: "Cada flor es una vela aromática hecha a mano. Tú eliges tamaño, aroma y colores, y llega con una tarjeta con tus palabras.",
-        boton: "Pedir bouquet",
-        clima: "#f3e0e2",
-        brillo: "#e0708c",
-        lista: bouquets,
-      },
-      {
-        id: "cumpleanos",
-        nombre: "Cumpleaños",
-        titulo: ["Un deseo para", "cada invitado"],
-        nota: "Recordatorios con tu color, tu aroma y tu tarjeta, listos para regalar.",
-        boton: "Cotizar",
-        clima: "#f5e3cf",
-        brillo: "#e08a3c",
-        lista: cumpleanos,
-      },
-      {
-        id: "bautizos",
-        nombre: "Bautizos",
-        titulo: ["Una luz que", "bendice el camino"],
-        nota: "Recordatorios con tu color, tu aroma y tu tarjeta, listos para regalar.",
-        boton: "Cotizar",
-        clima: "#eceae8",
-        brillo: "#cfd8e6",
-        lista: bautizos,
-      },
-      {
-        id: "baby-shower",
-        nombre: "Baby shower",
-        titulo: ["Pequeñas luces para", "una gran espera"],
-        nota: "Recordatorios con tu color, tu aroma y tu tarjeta, listos para regalar.",
-        boton: "Cotizar",
-        clima: "#e5edee",
-        brillo: "#a9cfe0",
-        lista: babyShower,
-      },
-      {
-        id: "bodas",
-        nombre: "Bodas y quince",
-        titulo: ["Detalles para un día", "que no se olvida"],
-        nota: "Recordatorios con tu color, tu aroma y tu tarjeta, listos para regalar.",
-        boton: "Cotizar",
-        clima: "#f4e5e4",
-        brillo: "#e6b3b8",
-        lista: bodas,
-      },
-      {
-        id: "decorativas",
-        nombre: "Decorativas",
-        titulo: ["Formas que dan vida", "a tus espacios"],
-        nota: "Velas para decorar, con el color y el aroma que elijas.",
-        boton: "Pedir",
-        clima: "#f1e4dd",
-        brillo: "#e3c4bb",
-        lista: decorativas,
-      },
-      {
-        id: "navidad",
-        nombre: "Navidad",
-        titulo: ["Una Navidad", "encendida a mano"],
-        nota: "Nacimientos y huellitas para regalar en diciembre, con color, aroma y tarjeta a tu elección.",
-        boton: "Cotizar",
-        clima: "#f2ddd5",
-        brillo: "#c8442c",
-        lista: navidadArtesanalCompleta,
-      },
-    ],
-  },
-  {
-    id: "corporativa",
-    num: "02",
-    nombre: "Línea corporativa",
-    resumen: "Detalles para empresas y pedidos grandes, con tu marca y tu mensaje.",
-    grupos: [
-      {
-        id: "corporativos",
-        nombre: "Corporativos",
-        titulo: ["Detalles que hablan", "por tu marca"],
-        nota: "Pequeñas velas con tarjeta para clientes, equipos y fechas especiales, con precio por docena.",
-        boton: "Cotizar",
-        clima: "#f0e0d2",
-        brillo: "#ba4719",
-        lista: corporativos,
-      },
-      {
-        id: "deseos",
-        nombre: "Velas de deseos",
-        titulo: ["Un deseo", "en cada vela"],
-        nota: "Cajas listas para encender una intención distinta cada día.",
-        boton: "Pedir caja",
-        clima: "#f5e3cf",
-        brillo: "#e08a3c",
-        lista: deseos,
-      },
-      {
-        id: "navidad",
-        nombre: "Navidad",
-        titulo: ["Diciembre con", "tu logo y tu mensaje"],
-        nota: "Para la noche de las velitas, la novena y los regalos de empresa.",
-        boton: "Cotizar",
-        clima: "#f2ddd5",
-        brillo: "#c8442c",
-        lista: navidadCorporativa,
-      },
-    ],
-  },
-  {
-    id: "moldes-3d",
-    num: "03",
-    nombre: "Moldes en 3D",
-    resumen: "",
-    grupos: [
-      {
-        id: "moldes",
-        nombre: "Moldes",
-        titulo: ["Moldes", "en 3D"],
-        nota: "Formas diseñadas a medida para que tu vela no se parezca a ninguna otra.",
-        boton: "",
-        clima: "#ede4d6",
-        brillo: "#c19971",
-        lista: [],
-      },
-    ],
-    invitacion: {
-      texto: "Cuéntanos la forma que imaginas y la convertimos en un molde para tu vela.",
-      boton: "Quiero saber más",
-      mensaje: "Hola Fuego, quiero saber más sobre los moldes en 3D.",
-    },
-  },
-  {
-    id: "academia",
-    num: "04",
-    nombre: "Academia",
-    resumen: "",
-    grupos: [
-      {
-        id: "academia",
-        nombre: "Academia",
-        titulo: ["Aprende a encender", "tu propio camino"],
-        nota: "De la mano de quien empezó con una sola vela.",
-        boton: "",
-        clima: "#f0e0d2",
-        brillo: "#ba4719",
-        lista: [],
-      },
-    ],
-    invitacion: {
-      texto: "Escríbenos y te contamos cuándo abre el próximo encuentro para aprender a hacer velas.",
-      boton: "Quiero aprender",
-      mensaje: "Hola Fuego, quiero saber más sobre la Academia.",
-    },
-  },
-];
-
 const APAGADO = 340;
+const DOCENA = 12;
+const CANTIDADES = [12, 20, 30, 40, 50];
+const MAXIMO = 2000;
+
+const pesos = (n: number) => `$${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
+const numero = (precio: string) => Number(precio.replace(/\D/g, ""));
+
+/** «#arreglos-mini» → posición de la entrada y de la colección. */
+function leerAncla(ancla: string) {
+  const id = ancla.replace(/^#/, "");
+  const cat = categorias.findIndex((c) => id === c.id || id.startsWith(`${c.id}-`));
+  if (cat < 0) return null;
+  const grupo = categorias[cat].grupos.findIndex((g) => id === `${categorias[cat].id}-${g.id}`);
+  return { cat, grupo: Math.max(grupo, 0) };
+}
+
+function Tarjeta({ pieza, orden, cantidad }: { pieza: Pieza; orden: number; cantidad: number }) {
+  const [aroma, setAroma] = useState("");
+  const unidad = numero(pieza.precio);
+  const cadaUna = pieza.docena && cantidad >= DOCENA ? pieza.docena : unidad;
+  const total = pesos(cadaUna * cantidad);
+
+  const nombre = `${pieza.nombre} (${pieza.linea})`;
+  const conAroma = aroma ? `, aroma ${aroma}` : "";
+  const mensaje = pieza.docena
+    ? `Hola Fuego, quiero pedir ${cantidad} ${cantidad === 1 ? "unidad" : "unidades"} de ${nombre}. En la web: ${pesos(cadaUna)} cada una, total ${total}.`
+    : `Hola Fuego, quiero pedir ${nombre}${conAroma}. En la web: ${pieza.precio}.`;
+
+  return (
+    <article className="cat-pieza" style={{ "--i": orden } as React.CSSProperties}>
+      <div className="cat-foto">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={pieza.foto} alt={`${pieza.nombre}, ${pieza.linea}`} loading="lazy" />
+      </div>
+      <p className="vela-linea">{pieza.linea}</p>
+      <h3>{pieza.nombre}</h3>
+      {pieza.detalle && <p className="vela-detalle">{pieza.detalle}</p>}
+      {pieza.aromas && (
+        <select
+          className="cat-aroma"
+          aria-label={`Aroma para ${pieza.nombre}`}
+          value={aroma}
+          onChange={(e) => setAroma(e.target.value)}
+        >
+          <option value="">Elige el aroma</option>
+          {pieza.aromas.map((a) => (
+            <option key={a}>{a}</option>
+          ))}
+        </select>
+      )}
+      {pieza.docena && (
+        <p className="cat-escala">
+          <span className={cantidad < DOCENA ? "activa" : ""}>{pieza.precio} unidad</span>
+          <span className={cantidad >= DOCENA ? "activa" : ""}>
+            {pesos(pieza.docena)} c/u desde {DOCENA}
+          </span>
+        </p>
+      )}
+      <div className="vela-pie">
+        <span className="precio">
+          {pieza.docena ? total : pieza.precio}
+          {pieza.docena && <small>{cantidad === 1 ? "1 unidad" : `${cantidad} unidades`}</small>}
+        </span>
+        <a
+          className="btn btn-line"
+          href={linkWhatsApp(mensaje)}
+          target="_blank"
+          rel="noopener"
+          aria-label={`Pedir ${pieza.nombre} por WhatsApp`}
+        >
+          Pedir
+        </a>
+      </div>
+    </article>
+  );
+}
 
 export default function Catalogo() {
-  const [vista, setVista] = useState({ linea: 0, grupo: 0 });
-  const [marcada, setMarcada] = useState({ linea: 0, grupo: 0 });
+  const [vista, setVista] = useState({ cat: 0, grupo: 0 });
+  const [marcada, setMarcada] = useState({ cat: 0, grupo: 0 });
   const [encendido, setEncendido] = useState(true);
+  const [cantidad, setCantidad] = useState(20);
   const pista = useRef<HTMLDivElement>(null);
+  const pestanas = useRef<HTMLDivElement>(null);
   const reloj = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(
-    () => () => {
-      if (reloj.current) clearTimeout(reloj.current);
-    },
-    [],
-  );
-
-  const cambiar = (linea: number, grupo: number) => {
-    if (linea === marcada.linea && grupo === marcada.grupo) return;
-    setMarcada({ linea, grupo });
+  const cambiar = useCallback((cat: number, grupo: number) => {
+    setMarcada({ cat, grupo });
     setEncendido(false);
     if (reloj.current) clearTimeout(reloj.current);
     reloj.current = setTimeout(() => {
-      setVista({ linea, grupo });
+      setVista({ cat, grupo });
       setEncendido(true);
       if (pista.current) pista.current.scrollLeft = 0;
     }, APAGADO);
+  }, []);
+
+  useEffect(() => {
+    const seguirAncla = () => {
+      const destino = leerAncla(window.location.hash);
+      if (destino) cambiar(destino.cat, destino.grupo);
+    };
+    // Un cuadro después, para que la dirección ya sea la nueva al llegar desde otra página.
+    const cuadro = requestAnimationFrame(seguirAncla);
+    window.addEventListener("hashchange", seguirAncla);
+    return () => {
+      cancelAnimationFrame(cuadro);
+      window.removeEventListener("hashchange", seguirAncla);
+      if (reloj.current) clearTimeout(reloj.current);
+    };
+  }, [cambiar]);
+
+  // En celular las entradas se deslizan: la elegida siempre queda a la vista.
+  useEffect(() => {
+    const fila = pestanas.current;
+    const activa = fila?.children[marcada.cat] as HTMLElement | undefined;
+    if (fila && activa) fila.scrollTo({ left: activa.offsetLeft - 18, behavior: "smooth" });
+  }, [marcada.cat]);
+
+  const elegir = (cat: number, grupo: number) => {
+    if (cat === marcada.cat && grupo === marcada.grupo) return;
+    const c = categorias[cat];
+    const ancla = grupo === 0 ? c.id : `${c.id}-${c.grupos[grupo].id}`;
+    window.history.replaceState(window.history.state, "", `#${ancla}`);
+    cambiar(cat, grupo);
   };
 
   const mover = (dir: number) => {
@@ -292,9 +144,10 @@ export default function Catalogo() {
     if (el) el.scrollBy({ left: dir * el.clientWidth * 0.7, behavior: "smooth" });
   };
 
-  const linea = lineas[vista.linea];
-  const grupo = linea.grupos[vista.grupo];
-  const lineaMarcada = lineas[marcada.linea];
+  const categoria = categorias[vista.cat];
+  const grupo = categoria.grupos[vista.grupo];
+  const catMarcada = categorias[marcada.cat];
+  const porCantidad = grupo.lista.some((p) => p.docena);
 
   return (
     <section
@@ -305,33 +158,33 @@ export default function Catalogo() {
       <div className={`cat-luz${encendido ? "" : " off"}`} aria-hidden="true" />
 
       <div className="cat-top">
-        <p className="eyebrow">Catálogo</p>
-        <div className="cat-tabs" role="tablist" aria-label="Líneas del catálogo">
-          {lineas.map((l, i) => (
+        <div className="cat-tabs" ref={pestanas} role="tablist" aria-label="Catálogo de velas">
+          {categorias.map((c, i) => (
             <button
-              key={l.id}
+              key={c.id}
               type="button"
               role="tab"
-              id={`tab-${l.id}`}
-              aria-selected={i === marcada.linea}
+              id={`tab-${c.id}`}
+              aria-selected={i === marcada.cat}
               aria-controls="cat-panel"
-              className={i === marcada.linea ? "activa" : ""}
-              onClick={() => cambiar(i, 0)}
+              className={i === marcada.cat ? "activa" : ""}
+              onClick={() => elegir(i, 0)}
             >
-              <span className="cat-num">{l.num}</span>
-              {l.nombre}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={c.foto} alt="" className={c.foto.includes("/v-") ? "" : "redonda"} />
+              {c.nombre}
             </button>
           ))}
         </div>
-        {lineaMarcada.grupos.length > 1 && (
-          <div className="cat-chips" aria-label={`Colecciones de la ${lineaMarcada.nombre}`}>
-            {lineaMarcada.grupos.map((g, i) => (
+        {catMarcada.grupos.length > 1 && (
+          <div className="cat-chips" role="group" aria-label={`Colecciones de ${catMarcada.nombre}`}>
+            {catMarcada.grupos.map((g, i) => (
               <button
                 key={g.id}
                 type="button"
                 aria-pressed={i === marcada.grupo}
                 className={i === marcada.grupo ? "activa" : ""}
-                onClick={() => cambiar(marcada.linea, i)}
+                onClick={() => elegir(marcada.cat, i)}
               >
                 {g.nombre}
               </button>
@@ -344,71 +197,68 @@ export default function Catalogo() {
         className={`cat-panel${encendido ? "" : " off"}`}
         id="cat-panel"
         role="tabpanel"
-        aria-labelledby={`tab-${linea.id}`}
-        key={`${linea.id}-${grupo.id}`}
+        aria-labelledby={`tab-${categoria.id}`}
+        key={`${categoria.id}-${grupo.id}`}
       >
         <div className="cat-info">
           <h2>
             {grupo.titulo[0]} <em>{grupo.titulo[1]}</em>
           </h2>
           <p>{grupo.nota}</p>
-          {grupo.lista.length > 3 ? (
-            <p className="cat-resumen">{grupo.lista.length} piezas en esta colección. Desliza para verlas todas.</p>
-          ) : (
-            linea.resumen && <p className="cat-resumen">{linea.resumen}</p>
+          {porCantidad && (
+            <div className="cat-cantidad" role="group" aria-label="Cantidad de recordatorios">
+              <label htmlFor="cantidad">¿Cuántos necesitas?</label>
+              <div>
+                {CANTIDADES.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-pressed={n === cantidad}
+                    className={n === cantidad ? "activa" : ""}
+                    onClick={() => setCantidad(n)}
+                  >
+                    {n}
+                  </button>
+                ))}
+                <input
+                  id="cantidad"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={MAXIMO}
+                  value={cantidad || ""}
+                  onChange={(e) =>
+                    setCantidad(Math.min(MAXIMO, Math.max(0, Math.floor(Number(e.target.value)))))
+                  }
+                  onBlur={() => setCantidad((n) => n || 1)}
+                />
+              </div>
+            </div>
+          )}
+          {grupo.lista.length > 3 && (
+            <p className="cat-resumen">
+              {grupo.lista.length} opciones en esta colección. Desliza para verlas todas.
+            </p>
           )}
         </div>
 
-        {linea.invitacion ? (
-          <div className="cat-invitacion">
-            <p>{linea.invitacion.texto}</p>
-            <a
-              className="btn btn-fire"
-              href={linkWhatsApp(linea.invitacion.mensaje)}
-              target="_blank"
-              rel="noopener"
-            >
-              {linea.invitacion.boton}
-            </a>
+        <div className="cat-galeria">
+          <div className="cat-pista" ref={pista}>
+            {grupo.lista.map((p, i) => (
+              <Tarjeta key={p.id} pieza={p} orden={i} cantidad={cantidad || 1} />
+            ))}
           </div>
-        ) : (
-          <div className="cat-galeria">
-            <div className="cat-pista" ref={pista}>
-              {grupo.lista.map((p, i) => (
-                <article className="cat-pieza" key={p.id} style={{ "--i": i } as React.CSSProperties}>
-                  <div className="cat-foto">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={p.foto} alt={p.nombre} loading="lazy" />
-                  </div>
-                  <p className="vela-linea">{p.linea}</p>
-                  <h3>{p.nombre}</h3>
-                  <p className="vela-detalle">{p.detalle}</p>
-                  <div className="vela-pie">
-                    <span className="precio">{p.precio}</span>
-                    <a
-                      className="btn btn-line"
-                      href={linkWhatsApp(p.mensaje)}
-                      target="_blank"
-                      rel="noopener"
-                    >
-                      {grupo.boton}
-                    </a>
-                  </div>
-                </article>
-              ))}
+          {grupo.lista.length > 3 && (
+            <div className="cat-flechas">
+              <button type="button" aria-label="Ver anteriores" onClick={() => mover(-1)}>
+                ←
+              </button>
+              <button type="button" aria-label="Ver siguientes" onClick={() => mover(1)}>
+                →
+              </button>
             </div>
-            {grupo.lista.length > 3 && (
-              <div className="cat-flechas">
-                <button type="button" aria-label="Ver anteriores" onClick={() => mover(-1)}>
-                  ←
-                </button>
-                <button type="button" aria-label="Ver siguientes" onClick={() => mover(1)}>
-                  →
-                </button>
-              </div>
-            )}
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </section>
   );

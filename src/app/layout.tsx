@@ -18,7 +18,7 @@ const label = Jost({
 
 const titulo = "Fuego · Velas artesanales by Mónica Ruiz";
 const descripcion =
-  "Que tu intención se haga luz. Velas artesanales, bouquets y recordatorios hechos a mano por Mónica Ruiz en Santander, Colombia.";
+  "Que tu intención se haga luz. Velas artesanales, arreglos florales y diseños personalizados hechos por Mónica Ruiz en Santander, Colombia.";
 
 export const metadata: Metadata = {
   // Cambiar por el dominio propio cuando la web deje de ser prototipo.
@@ -46,7 +46,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         {/* Sin JavaScript no hay encendido: se muestra la página ya iluminada. */}
         <noscript>
-          <style>{`.late,.glow,.flame,.h1 .w>span,.manifiesto-texto .w,.vela{opacity:1}.hero-logo{opacity:.4}.hero{--luz:1}.hero-figure{--r:92!important}`}</style>
+          <style>{`.late,.h1 .w>span,.manifiesto-texto .w{opacity:1}.hero{--luz:1}`}</style>
         </noscript>
         {children}
       </body>
