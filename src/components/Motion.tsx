@@ -6,9 +6,9 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 
 /**
- * Todo el movimiento de la página vive aquí: el encendido del hero, el halo
- * del cursor, las chispas, el manifiesto, la galería de aromas y el paso de
- * oscuro a claro. El contenido se renderiza en el servidor (page.tsx).
+ * Todo el movimiento del inicio vive aquí: el encendido de la vitrina, vela por
+ * vela, el halo del cursor, las chispas y lo que aparece al bajar.
+ * El contenido se renderiza en el servidor (page.tsx).
  */
 export default function Motion() {
   useEffect(() => {
@@ -16,8 +16,8 @@ export default function Motion() {
 
     const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const celular = window.matchMedia("(max-width: 860px)").matches;
-    const figura = document.querySelector<HTMLElement>(".hero-figure");
-    if (!figura) return;
+    const vitrina = document.querySelector<HTMLElement>(".vitrina");
+    if (!vitrina) return;
 
     const limpiar: Array<() => void> = [];
     let encendida = false;
@@ -25,7 +25,6 @@ export default function Motion() {
     const ctx = gsap.context(() => {
       // ---------- Sin movimiento: estado final y nada más ----------
       if (quieto) {
-        gsap.set(figura, { "--r": 92 });
         gsap.set(".hero", { "--luz": 1 });
         return;
       }
@@ -44,75 +43,82 @@ export default function Motion() {
       }
 
       // ---------- 1. El encendido ----------
-      gsap.set(".flame", { scale: 0, opacity: 1 });
-      gsap.set(".spark", { scale: 0 });
+      gsap.set(".llama svg", { scale: 0 });
+      gsap.set(".llama-luz", { opacity: 0 });
       gsap.set(".h1 .w > span", { yPercent: 115, opacity: 1 });
       gsap.set(".late", { y: 14 });
 
-      const parpadeo = () => {
-        // La llama nunca se queda quieta: radio de luz, brillo y forma varían un poco.
-        gsap.to(figura, {
-          "--r": gsap.utils.random(90, 94),
-          duration: gsap.utils.random(0.9, 1.8),
-          ease: "sine.inOut",
-          onComplete: parpadeo,
-        });
-        gsap.to(".glow", { opacity: gsap.utils.random(0.85, 1), duration: 0.9, overwrite: "auto" });
-        gsap.to(".flame", {
-          scaleY: gsap.utils.random(0.94, 1.1),
-          scaleX: gsap.utils.random(0.95, 1.03),
+      const llamas = gsap.utils.toArray<HTMLElement>(".llama").filter((l) => l.offsetParent);
+
+      // Cada llama respira a su propio ritmo.
+      const parpadeo = (llama: HTMLElement) => {
+        const duration = gsap.utils.random(0.6, 1.3);
+        gsap.to(llama.querySelector("svg"), {
+          scaleY: gsap.utils.random(0.93, 1.1),
+          scaleX: gsap.utils.random(0.95, 1.04),
           skewX: gsap.utils.random(-3.5, 3.5),
-          duration: gsap.utils.random(0.5, 1.1),
+          duration,
           ease: "sine.inOut",
-          overwrite: "auto",
+          onComplete: () => parpadeo(llama),
+        });
+        gsap.to(llama.querySelector(".llama-luz"), {
+          opacity: gsap.utils.random(0.75, 1),
+          duration,
+          ease: "sine.inOut",
         });
       };
 
-      // Encendido corto: unos segundos de penumbra cálida y la luz se vuelve beige.
-      const encender = gsap.timeline({ delay: 0.5, paused: true });
+      // Encendido corto: las velas prenden una tras otra y la penumbra se vuelve beige.
+      const encender = gsap.timeline({ delay: 0.35, paused: true });
+      llamas.forEach((llama, i) => {
+        encender
+          .to(llama.querySelector("svg"), { scale: 1, duration: 0.9, ease: "power2.out" }, i * 0.24)
+          .to(llama.querySelector(".llama-luz"), { opacity: 1, duration: 1.4, ease: "sine.out" }, "<")
+          .add(() => parpadeo(llama), ">");
+      });
       encender
-        .to(".spark", { scale: 1, opacity: 1, duration: 0.14, ease: "power2.out" })
-        .to(".spark", { scale: 2.2, opacity: 0, duration: 0.6, ease: "power2.out" })
-        .to(".flame", { scale: 1, duration: 1.2, ease: "power2.out" }, "<0.05")
-        // La luz nace en las manos y la vela, y enseguida llena el lugar.
-        .to(figura, { "--r": 16, duration: 1.1, ease: "sine.out" }, "<")
-        .to(".glow", { opacity: 1, duration: 1.8, ease: "sine.out" }, "<")
         .add(() => {
           encendida = true;
-        }, "<0.4")
-        .to(figura, { "--r": 92, duration: 3, ease: "sine.inOut" }, ">-0.5")
-        .to(".hero", { "--luz": 1, duration: 2.8, ease: "sine.inOut" }, "<")
-        .to(".hero-logo", { opacity: 0.4, duration: 2.2, ease: "power1.out" }, "<0.6")
-        .to(
-          ".h1 .w > span",
-          { yPercent: 0, duration: 1.1, stagger: 0.1, ease: "power3.out" },
-          "<0.5",
-        )
-        .to(".late", { opacity: 1, y: 0, duration: 0.9, stagger: 0.1, ease: "power2.out" }, "<0.4")
-        .add(parpadeo);
+        }, 0.5)
+        .to(".hero", { "--luz": 1, duration: 2.6, ease: "sine.inOut" }, 0.5)
+        .to(".h1 .w > span", { yPercent: 0, duration: 1.1, stagger: 0.09, ease: "power3.out" }, 0.8)
+        .to(".late", { opacity: 1, y: 0, duration: 0.9, stagger: 0.08, ease: "power2.out" }, 1.1);
 
-      const foto = figura.querySelector<HTMLImageElement>(".fig.lit");
-      const arrancar = () => encender.play();
-      if (foto && !foto.complete) {
-        foto.addEventListener("load", arrancar, { once: true });
-        foto.addEventListener("error", arrancar, { once: true });
-      } else {
-        arrancar();
-      }
+      // La luz sube cuando la vitrina ya tiene sus fotos (o a los dos segundos, si la red va lenta).
+      const fotos = Array.from(vitrina.querySelectorAll("img")).map((f) => f.decode().catch(() => {}));
+      const espera = new Promise((listo) => setTimeout(listo, 2000));
+      let vivo = true;
+      Promise.race([Promise.all(fotos), espera]).then(() => {
+        if (vivo) encender.play();
+      });
+      limpiar.push(() => {
+        vivo = false;
+      });
 
-      // Al bajar, Mónica se aleja un poco y el texto se apaga.
-      gsap.to(".hero-figure", {
-        yPercent: 7,
-        scale: 1.05,
+      // Al bajar, la vitrina se queda un poco atrás y el texto se apaga.
+      gsap.to(".vitrina", {
+        yPercent: 5,
         ease: "none",
         scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true },
       });
-      gsap.to(".hero-copy, .hero-side, .hero-logo", {
-        yPercent: -18,
-        autoAlpha: 0,
-        ease: "none",
-        immediateRender: false,
-        scrollTrigger: { trigger: ".hero", start: "25% top", end: "85% top", scrub: true },
+      if (!celular) {
+        gsap.to(".hero-copy", {
+          yPercent: -14,
+          autoAlpha: 0,
+          ease: "none",
+          immediateRender: false,
+          scrollTrigger: { trigger: ".hero", start: "25% top", end: "85% top", scrub: true },
+        });
+      }
+
+      // ---------- 1b. Las dos líneas ----------
+      gsap.from(".puerta", {
+        y: 50,
+        opacity: 0,
+        duration: 1.1,
+        stagger: 0.16,
+        ease: "power2.out",
+        scrollTrigger: { trigger: ".lineas-puertas", start: "top 84%" },
       });
 
       // ---------- 2. Halo que sigue el cursor ----------
@@ -153,13 +159,13 @@ export default function Motion() {
         scrollTrigger: { trigger: ".hechos", start: "top 86%" },
       });
 
-      gsap.from(".manifiesto-fotos img", {
+      gsap.from(".historia-fotos img", {
         y: 60,
         opacity: 0,
         duration: 1.2,
         stagger: 0.18,
         ease: "power2.out",
-        scrollTrigger: { trigger: ".manifiesto-fotos", start: "top 84%" },
+        scrollTrigger: { trigger: ".historia-fotos", start: "top 84%" },
       });
 
       // ---------- 3b. Historia: cada párrafo llega despacio ----------
@@ -210,31 +216,33 @@ export default function Motion() {
     const hero = document.querySelector<HTMLElement>(".hero");
     if (lienzo && hero && !quieto) {
       const g = lienzo.getContext("2d");
-      const total = celular ? 13 : 32;
+      const total = celular ? 10 : 24;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       type Chispa = { x: number; y: number; vx: number; vy: number; r: number; vida: number; max: number };
       const chispas: Chispa[] = [];
       let ancho = 0;
       let alto = 0;
-      let origen = { x: 0, y: 0 };
+      let origenes: Array<{ x: number; y: number }> = [];
       let visible = true;
       let cuadro = 0;
 
       const medir = () => {
         const h = hero.getBoundingClientRect();
-        const f = figura.getBoundingClientRect();
         ancho = h.width;
         alto = h.height;
         lienzo.width = ancho * dpr;
         lienzo.height = alto * dpr;
-        origen = {
-          x: f.left - h.left + f.width * 0.259,
-          y: f.top - h.top + f.height * 0.585,
-        };
+        origenes = Array.from(vitrina.querySelectorAll<HTMLElement>(".llama"))
+          .filter((l) => l.offsetParent)
+          .map((l) => {
+            const b = l.getBoundingClientRect();
+            return { x: b.left - h.left + b.width / 2, y: b.top - h.top };
+          });
       };
       const nacer = (c: Partial<Chispa> = {}): Chispa => {
         // Pocas chispas: alguna se desprende de la llama y el resto flota por la escena.
-        const deLlama = Math.random() < 0.22;
+        const origen = origenes[Math.floor(Math.random() * origenes.length)];
+        const deLlama = Boolean(origen) && Math.random() < 0.3;
         return {
           x: deLlama ? origen.x + gsap.utils.random(-3, 3) : Math.random() * ancho,
           y: deLlama ? origen.y : alto * gsap.utils.random(0.35, 1.05),
@@ -284,6 +292,7 @@ export default function Motion() {
 
     return () => {
       limpiar.forEach((f) => f());
+      document.body.classList.remove("claro");
       ctx.revert();
     };
   }, []);
