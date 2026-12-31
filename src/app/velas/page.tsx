@@ -11,7 +11,7 @@ const description =
 export const metadata: Metadata = {
   title,
   description,
-  openGraph: { title, description, url: "/velas", locale: "es_CO", type: "website" },
+  openGraph: { title, description, url: "/velas", locale: "es_CO", type: "website", images: "/opengraph-image.jpg" },
 };
 
 export default function Velas() {

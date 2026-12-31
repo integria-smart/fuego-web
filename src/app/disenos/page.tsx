@@ -10,7 +10,7 @@ const description =
 export const metadata: Metadata = {
   title,
   description,
-  openGraph: { title, description, url: "/disenos", locale: "es_CO", type: "website" },
+  openGraph: { title, description, url: "/disenos", locale: "es_CO", type: "website", images: "/opengraph-image.jpg" },
 };
 
 const servicios = [
